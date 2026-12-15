@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { Download, Upload, RotateCcw, ShieldAlert, Info } from 'lucide-react'
 import { useStore } from '../store/AppStore'
-import { downloadFile, migrate, STORAGE_KEY } from '../lib/storage'
+import { downloadFile, migrate, toCsv } from '../lib/storage'
+import { addHistory } from '../lib/actions'
 import { toKey } from '../lib/date'
 import { Card, PageHeader, cx } from '../components/ui'
 import type { ThemePref } from '../types'
@@ -17,7 +18,9 @@ export default function Settings() {
     update((d) => ({ ...d, settings: { ...d.settings, [k]: v } }))
 
   const exportJson = () => {
-    downloadFile(`gate-cse-2027-backup-${toKey()}.json`, JSON.stringify({ app: 'gate-cse-2027', exportedAt: new Date().toISOString(), data }, null, 2))
+    const at = new Date().toISOString()
+    downloadFile(`gate-cse-2027-backup-${toKey()}.json`, JSON.stringify({ app: 'gate-cse-2027', exportedAt: at, data: { ...data, lastBackupAt: at } }, null, 2))
+    update((d) => addHistory({ ...d, lastBackupAt: at }, 'backup', 'Exported a JSON backup'))
     setMsg({ ok: true, text: 'Backup downloaded. Keep it somewhere safe (Google Drive, email to yourself, a USB stick).' })
   }
 
@@ -34,7 +37,22 @@ export default function Settings() {
     }
   }
 
-  const usedKb = Math.round((localStorage.getItem(STORAGE_KEY)?.length ?? 0) / 1024)
+  const usedKb = Math.round(JSON.stringify(data).length / 1024)
+  const exportCsv = (kind: 'mocks' | 'questions' | 'study') => {
+    const rows: (string | number | undefined)[][] = []
+    if (kind === 'mocks') {
+      rows.push(['Date', 'Test', 'Type', 'Score', 'Total', 'Correct', 'Incorrect', 'Unattempted', 'Negative', 'Time (min)'])
+      for (const m of data.mocks.filter((x) => x.result)) rows.push([(m.submittedAt ?? '').slice(0, 10), m.title, m.kind, m.result!.scored, m.result!.totalMarks, m.result!.correct, m.result!.incorrect, m.result!.unattempted, m.result!.negative, Math.round(m.result!.timeUsedSec / 60)])
+    } else if (kind === 'questions') {
+      rows.push(['Question id', 'Attempts', 'Correct', 'Wrong', 'Last result', 'Mistake category', 'Bookmarked'])
+      for (const [id, s] of Object.entries(data.questionStats)) { const l = s.attempts[s.attempts.length - 1]; rows.push([id, s.attempts.length, s.attempts.filter((a) => a.correct).length, s.attempts.filter((a) => !a.correct && !a.skipped).length, l ? (l.skipped ? 'skipped' : l.correct ? 'correct' : 'wrong') : '', s.mistake, s.bookmarked ? 'yes' : '']) }
+    } else {
+      rows.push(['Date', 'Minutes', 'Sessions', 'Targets done', 'Targets pending'])
+      const days = new Set([...Object.keys(data.studyLog), ...data.tasks.map((t) => t.date)])
+      for (const k of [...days].sort()) rows.push([k, data.studyLog[k] ?? 0, data.sessions.filter((x) => x.date === k).length, data.tasks.filter((t) => t.date === k && t.done).length, data.tasks.filter((t) => t.date === k && !t.done).length])
+    }
+    downloadFile(`gate-cse-2027-${kind}-${toKey()}.csv`, toCsv(rows), 'text/csv')
+  }
 
   return (
     <>
@@ -91,10 +109,23 @@ export default function Settings() {
                 onChange={(e) => { const f = e.target.files?.[0]; if (f) importJson(f); e.target.value = '' }} />
             </div>
             {msg && <p className={msg.ok ? 'text-ok' : 'text-bad'}>{msg.text}</p>}
+            <div>
+              <div className="label">CSV reports</div>
+              <div className="flex flex-wrap gap-2">
+                <button className="btn-outline py-1.5 text-xs" onClick={() => exportCsv('mocks')}><Download size={14} />Mock tests</button>
+                <button className="btn-outline py-1.5 text-xs" onClick={() => exportCsv('questions')}><Download size={14} />Question attempts</button>
+                <button className="btn-outline py-1.5 text-xs" onClick={() => exportCsv('study')}><Download size={14} />Study log</button>
+              </div>
+            </div>
+            <div>
+              <label className="label" htmlFor="remind">Backup reminder (days, 0 = off)</label>
+              <input id="remind" type="number" min={0} max={60} className="input w-28" value={data.settings.backupReminderDays} onChange={(e) => set('backupReminderDays', Math.max(0, Number(e.target.value) || 0))} />
+            </div>
             <div className="flex gap-2 rounded-xl bg-sunken p-3 text-xs text-muted">
               <Info size={14} className="mt-0.5 shrink-0" />
               <div className="space-y-1">
-                <p>Your data lives only in <b>this browser on this device</b> ({usedKb} KB used). There is no server.</p>
+                <p>Your data lives only in <b>this browser on this device</b> (IndexedDB, with a localStorage copy; about {usedKb} KB). There is no server.</p>
+                <p>Last backup: <b>{data.lastBackupAt ? new Date(data.lastBackupAt).toLocaleString() : 'never'}</b>.</p>
                 <p>It is lost if you clear site data, use a private window, or switch browser or device. Export a backup at least weekly and import it on any new device.</p>
               </div>
             </div>

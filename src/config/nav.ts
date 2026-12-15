@@ -7,7 +7,7 @@ export interface NavItem {
   path: string
   label: string
   icon: LucideIcon
-  /** Build stage that delivers the full feature (shown on placeholders). 0 = available now. */
+  /** Build stage that delivers the feature; 0 = available now (shows a 'soon' dot otherwise). */
   stage: number
   blurb: string
   /** Shown in the mobile bottom bar */
@@ -25,38 +25,38 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Overview',
     items: [
       { path: '/', label: 'Home', icon: LayoutDashboard, stage: 0, blurb: 'Your daily command centre.', mobile: true },
-      { path: '/profile', label: 'My Preparation Profile', icon: UserRound, stage: 2, blurb: 'Your preparation level, strengths, weaknesses and history, updated automatically from what you do here.' },
+      { path: '/profile', label: 'My Preparation Profile', icon: UserRound, stage: 0, blurb: 'Your preparation level, strengths, weaknesses and history, updated automatically from what you do here.' },
     ],
   },
   {
     label: 'Learn',
     items: [
       { path: '/syllabus', label: 'Syllabus', icon: BookOpenCheck, stage: 0, blurb: 'All subjects, topics and subtopics.', mobile: true },
-      { path: '/formulas', label: 'Formula Book', icon: Sigma, stage: 6, blurb: 'Formulas, complexities, shortcuts and definitions by subject.' },
-      { path: '/notes', label: 'My Notes', icon: NotebookPen, stage: 6, blurb: 'Subject and topic notes with search and bookmarks.' },
+      { path: '/formulas', label: 'Formula Book', icon: Sigma, stage: 0, blurb: 'Formulas, complexities, shortcuts and definitions by subject.' },
+      { path: '/notes', label: 'My Notes', icon: NotebookPen, stage: 0, blurb: 'Subject and topic notes with search and bookmarks.' },
     ],
   },
   {
     label: 'Practice',
     items: [
-      { path: '/pyq', label: 'PYQ Explorer', icon: Archive, stage: 3, blurb: 'Verified official PYQs by year, subject, topic, marks and type, with Learn / Practice / Exam / Revision / Challenge modes.' },
-      { path: '/practice', label: 'Practice Arena', icon: PencilRuler, stage: 3, blurb: 'Original practice questions, always labelled separately from official PYQs.' },
-      { path: '/mock-tests', label: 'Mock Tests', icon: Timer, stage: 5, blurb: 'GATE-style CBT: 180-minute timer, question palette, MCQ/MSQ/NAT, mark for review, detailed reports.', mobile: true },
-      { path: '/mistakes', label: 'Mistake Notebook', icon: AlertTriangle, stage: 5, blurb: 'Every wrong answer with its mistake category (conceptual, calculation, misreading…) and a retry date.' },
+      { path: '/pyq', label: 'PYQ Explorer', icon: Archive, stage: 0, blurb: 'Verified official PYQs by year, subject, topic, marks and type, with Learn / Practice / Exam / Revision / Challenge modes.' },
+      { path: '/practice', label: 'Practice Arena', icon: PencilRuler, stage: 0, blurb: 'Original practice questions, always labelled separately from official PYQs.' },
+      { path: '/mock-tests', label: 'Mock Tests', icon: Timer, stage: 0, blurb: 'GATE-style CBT: 180-minute timer, question palette, MCQ/MSQ/NAT, mark for review, detailed reports.', mobile: true },
+      { path: '/mistakes', label: 'Mistake Notebook', icon: AlertTriangle, stage: 0, blurb: 'Every wrong answer with its mistake category (conceptual, calculation, misreading…) and a retry date.' },
     ],
   },
   {
     label: 'Plan',
     items: [
-      { path: '/planner', label: 'Study Planner', icon: CalendarCheck, stage: 7, blurb: '8-hour timetable, study session timer, targets and end-of-day reports.', mobile: true },
-      { path: '/revision', label: 'Smart Revision', icon: RefreshCcw, stage: 6, blurb: 'Adaptive spaced revision (1-3-7-15-30 days) with a daily “Revision due today” queue.' },
+      { path: '/planner', label: 'Study Planner', icon: CalendarCheck, stage: 0, blurb: '8-hour timetable, study session timer, targets and end-of-day reports.', mobile: true },
+      { path: '/revision', label: 'Smart Revision', icon: RefreshCcw, stage: 0, blurb: 'Adaptive spaced revision (1-3-7-15-30 days) with a daily “Revision due today” queue.' },
     ],
   },
   {
     label: 'Insights',
     items: [
-      { path: '/analytics', label: 'Performance Analytics', icon: BarChart3, stage: 8, blurb: 'Daily, weekly and monthly reports, accuracy trends and actionable patterns.' },
-      { path: '/predictions', label: 'GATE 2027 Predictions', icon: Telescope, stage: 3, blurb: 'Evidence-based topic priorities from verified PYQs. Estimates, never guarantees.' },
+      { path: '/analytics', label: 'Performance Analytics', icon: BarChart3, stage: 0, blurb: 'Daily, weekly and monthly reports, accuracy trends and actionable patterns.' },
+      { path: '/predictions', label: 'GATE 2027 Predictions', icon: Telescope, stage: 0, blurb: 'Evidence-based topic priorities from verified PYQs. Estimates, never guarantees.' },
     ],
   },
   {

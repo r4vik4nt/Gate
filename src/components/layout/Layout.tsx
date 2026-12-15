@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { Moon, Sun, X, CloudCheck, CloudOff } from 'lucide-react'
+import { Moon, Sun, X, CloudCheck, CloudOff, HardDriveDownload } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { MobileNav } from './MobileNav'
 import { Search } from './Search'
@@ -64,12 +65,33 @@ export function Layout() {
             </button>
           </div>
         </header>
+        <BackupReminder />
         <main key={loc.pathname} className="page-enter mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-10">
           <Outlet />
         </main>
       </div>
 
       <MobileNav onMore={() => setDrawer(true)} />
+    </div>
+  )
+}
+
+/** Shows when the last backup is older than the reminder interval and there is data worth backing up. */
+function BackupReminder() {
+  const { data } = useStore()
+  const [hidden, setHidden] = useState(() => sessionStorage.getItem('gate-cse-2027:backup-dismissed') === '1')
+  const days = data.settings.backupReminderDays
+  if (!days || hidden) return null
+  const hasData = data.history.length > 5 || Object.keys(data.studyLog).length > 2
+  const last = data.lastBackupAt ? new Date(data.lastBackupAt).getTime() : 0
+  const age = (Date.now() - last) / 86_400_000
+  if (!hasData || age < days) return null
+  return (
+    <div className="flex items-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 sm:px-6 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+      <HardDriveDownload size={16} className="shrink-0" />
+      <span className="flex-1">{last ? `Last backup was ${Math.floor(age)} days ago.` : 'You have not backed up yet.'} Your data lives only in this browser.</span>
+      <Link to="/settings" className="font-medium underline">Back up now</Link>
+      <button aria-label="Dismiss for this session" onClick={() => { sessionStorage.setItem('gate-cse-2027:backup-dismissed', '1'); setHidden(true) }}><X size={15} /></button>
     </div>
   )
 }

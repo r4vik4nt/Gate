@@ -7,18 +7,23 @@ import {
 import { useStore } from '../store/AppStore'
 import { SYLLABUS } from '../data/syllabus'
 import { EXAM_PATTERN } from '../config/exam'
-import { overallStats, subjectStats, revisionDue, studyStreak, pct, topicProgress } from '../lib/progress'
+import { overallStats, subjectStats, revisionDue, studyStreak, pct } from '../lib/progress'
 import { recommendToday, preparationLevel, type Recommendation } from '../lib/recommend'
+import { analysePyqs, PRIORITY_TONE } from '../lib/pyqAnalysis'
+import { computeProfile } from '../lib/profile'
+import { ALL_TOPICS } from '../data/syllabus'
+import { addDays } from '../lib/date'
 import { daysBetween, formatHours, fromKey, toKey, prettyDate } from '../lib/date'
-import { Card, ProgressBar, ProgressRing, EmptyState, Section, Stat, cx } from '../components/ui'
+import { Card, ProgressBar, ProgressRing, EmptyState, Section, Stat, Badge, cx } from '../components/ui'
 import { TodayTasks } from '../components/dashboard/TodayTasks'
 import { QuickLog } from '../components/dashboard/QuickLog'
 
 // Recharts is the heaviest dependency: load it after the first paint.
 const StudyHoursChart = lazy(() => import('../components/dashboard/StudyHoursChart'))
+const TrendLine = lazy(() => import('../components/charts/TrendLine'))
 
 const REC_ICON: Record<Recommendation['kind'], typeof RefreshCcw> = {
-  revise: RefreshCcw, weak: AlertTriangle, continue: BookOpen, start: Sparkles, target: Target,
+  study: Sparkles, weak: AlertTriangle, pyq: Archive, revise: RefreshCcw, test: Timer, target: Target,
 }
 
 function greeting() {
@@ -37,8 +42,17 @@ export default function Dashboard() {
   const totalMinutes = Object.values(data.studyLog).reduce((a, b) => a + b, 0)
   const streak = studyStreak(data.studyLog)
   const due = revisionDue(data)
-  const weak = SYLLABUS.flatMap((s) => s.topics.filter((t) => topicProgress(data, t.id).weak).map((t) => ({ s, t })))
-  const mocks = data.mockAttempts
+  const profile = computeProfile(data)
+  const weak = profile.weakTopics.map((x) => ({ s: SYLLABUS.find((s) => s.id === x.t.subjectId)!, t: x.t }))
+  const pyq = analysePyqs(data)
+  const importantPyqs = pyq.topics.filter((t) => t.count && (t.priority === 'Very High' || t.priority === 'High')).sort((a, b) => b.score - a.score).slice(0, 5)
+  // Preparation progress: cumulative completed topics over the last 30 days (from completion dates)
+  const progressSeries = Array.from({ length: 30 }, (_, i) => {
+    const day = toKey(addDays(new Date(), i - 29))
+    const n = ALL_TOPICS.filter((t) => { const p = data.topicProgress[t.id]; return p?.status === 'completed' && (p.completedAt ? p.completedAt.slice(0, 10) <= day : true) }).length
+    return { label: prettyDate(day, { day: 'numeric', month: 'short' }), value: Math.round((n / ALL_TOPICS.length) * 1000) / 10, detail: `${n} topics completed` }
+  })
+  const mocks = data.mocks.filter((m) => m.result).map((m) => ({ id: m.id, title: m.title, date: m.submittedAt ?? m.startedAt, scored: m.result!.scored, totalMarks: m.result!.totalMarks }))
   const lastMock = mocks[mocks.length - 1]
   const level = preparationLevel(o.completion, mocks.length)
   const recs = recommendToday(data)
@@ -126,7 +140,7 @@ export default function Dashboard() {
       </Section>
 
       {/* ── INTELLIGENCE ────────────────────────────────── */}
-      <Section id="today" title="Today's focus" subtitle="Based only on what you have tracked. Gets smarter as you log topics, PYQs and tests.">
+      <Section id="today" title="Today's focus" subtitle="Built from your syllabus progress, accuracy, mistakes, revision schedule, loaded PYQs and tests. Each item says why.">
         <div className="grid gap-6 lg:grid-cols-5">
           <Card className="lg:col-span-3" title="What should I study today?">
             <ol className="space-y-2">
@@ -163,10 +177,20 @@ export default function Dashboard() {
                 {weak.slice(0, 4).map(({ s, t }) => (
                   <Link key={t.id} to={`/syllabus/${s.id}#${t.id}`} className="block truncate pl-3 text-xs text-muted hover:text-ink">• {s.short}: {t.name}</Link>
                 ))}
-                <div className="flex items-center gap-3 rounded-xl border border-dashed border-line px-3 py-2.5 text-muted">
-                  <Archive size={16} />
-                  <span className="flex-1 text-xs">Important PYQs appear here once the PYQ Explorer is loaded with verified questions.</span>
-                </div>
+              </div>
+            </Card>
+            <Card title="Important PYQ topics" action={<Link to="/predictions" className="text-xs text-muted hover:text-ink">Analysis →</Link>}>
+              <div className="space-y-2 text-sm">
+                {importantPyqs.length ? importantPyqs.map((t) => (
+                  <Link key={t.topicId} to={`/pyq?topic=${t.topicId}`} className="flex items-center gap-2 hover:opacity-80">
+                    <span className="flex-1 truncate">{t.name}</span><span className="num text-xs text-muted">{t.years.length}/{pyq.years.length} yrs</span><Badge tone={PRIORITY_TONE[t.priority]}>{t.priority}</Badge>
+                  </Link>
+                )) : (
+                  <div className="flex items-center gap-3 rounded-xl border border-dashed border-line px-3 py-2.5 text-muted">
+                    <Archive size={16} />
+                    <span className="flex-1 text-xs">{pyq.totalQuestions ? 'Not enough PYQ data to rank topics yet.' : 'Import verified PYQs in PYQ Explorer to see which topics appear most.'}</span>
+                  </div>
+                )}
               </div>
             </Card>
           </div>
@@ -212,6 +236,11 @@ export default function Dashboard() {
             )}
           </Card>
         </div>
+
+        <Card className="mt-6" title="Preparation progress (syllabus completed, last 30 days)">
+          {o.completed === 0 ? <EmptyState icon={<BookOpen size={22} />} title="No completed topics yet">Mark topics Completed in the Syllabus; this chart tracks your progress day by day.</EmptyState> :
+            <Suspense fallback={<div className="h-56 animate-pulse rounded-xl bg-sunken" />}><TrendLine data={progressSeries} domain={[0, 'auto']} /></Suspense>}
+        </Card>
 
         <Card className="mt-6" title="Subject-wise progress"
           action={<button onClick={() => setAllSubjects(!allSubjects)} className="text-xs text-muted hover:text-ink">{allSubjects ? 'Show top 6' : `Show all ${SYLLABUS.length}`}</button>}>

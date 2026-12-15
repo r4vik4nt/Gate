@@ -1,0 +1,3 @@
+id,source,year,paperSet,subjectId,topicId,subtopicId,type,marks,difficulty,question,optionA,optionB,optionC,optionD,answer,explanation,reference,tags
+my-001,original-practice,,,os,os.deadlock,,MCQ,1,easy,"Which is NOT a necessary condition for deadlock?",Mutual exclusion,Hold and wait,Preemption,Circular wait,C,"No preemption is the condition; preemption breaks deadlock.",,deadlock
+my-002,original-practice,,,dm,dm.graphs,,NAT,1,easy,"How many edges does K10 have?",,,,,45,"n(n-1)/2",,graph-theory

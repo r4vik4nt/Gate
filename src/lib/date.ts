@@ -36,3 +36,11 @@ export function formatHours(minutes: number): string {
 export function prettyDate(key: string, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) {
   return fromKey(key).toLocaleDateString(undefined, opts)
 }
+
+/** Monday of the week containing d */
+export function weekStart(d: Date = new Date()): Date {
+  const r = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  r.setDate(r.getDate() - ((r.getDay() + 6) % 7))
+  return r
+}
+export const monthStart = (d: Date = new Date()) => new Date(d.getFullYear(), d.getMonth(), 1)

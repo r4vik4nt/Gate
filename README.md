@@ -1,72 +1,80 @@
 # GATE CSE 2027 · Preparation & Mock Test Platform
 
-A personal, offline-first preparation system for GATE Computer Science (CSE) 2027.
-Built with React + Vite + TypeScript + Tailwind CSS + Recharts and hosted free on GitHub Pages.
+A personal, offline-first preparation companion for GATE Computer Science (CSE) 2027.
+React + Vite + TypeScript + Tailwind CSS + Recharts, hosted free on GitHub Pages.
 No backend, no paid services, no accounts: your data stays in your browser.
 
-> **Status:** Phase 1 complete, plus Stage 1 (UI/UX redesign) of the intelligent-companion roadmap.
-> Sidebar items with a small grey dot are scheduled for later stages and show a clear "not implemented yet" page.
+> **Status:** Master Prompt 1 (phases 1–9) and Master Prompt 2 (stages 1–9) are implemented and tested
+> against a production build. **No official PYQs are bundled.** Import them yourself from official sources
+> (see *Question bank*). Until you do, PYQ analysis and predictions show an empty state instead of guessing.
 
 ---
 
+## Features
 
-## Features in this version
-
-| Area | What works now |
+| Section | What it does |
 |---|---|
-| Navigation | 14 sections in 6 groups (Overview, Learn, Practice, Plan, Insights, System); collapsible desktop sidebar (remembered); mobile bottom bar with Home / Syllabus / Mock Tests / Planner / More |
-| Dashboard | Four sections: **Top** (welcome, countdown, preparation level, streak, today's study ring with quick logging, quick actions), **Progress** (syllabus, PYQ, mock, total hours), **Today's focus** ("What should I study today?" with a reason for every item, needs-attention, today's targets), **Performance** (7/14-day study chart, recent mocks, subject progress); sections expand/collapse and remember their state. Earlier Phase 1 cards: greeting, countdown to exam, strategy pipeline, syllabus ring, today's study vs 8h goal with quick logging, total hours and streak, PYQ completion, today's targets (add / tick / delete, missed-task count), 14-day study-hours chart, mock-test card, revision-due and weak-topic counters, exam pattern, subject-wise progress for all 12 subjects |
-| Syllabus | Read-only browser of all 12 subjects → topics → subtopics (editing arrives in Phase 2) |
-| Search | Global search over pages, subjects, topics and subtopics (press `/`) |
-| Theme | Light / dark / system, no flash on load |
-| Data | Auto-save to browser storage, JSON export/import, reset with typed confirmation, multi-tab sync |
-| Routing | `HashRouter`, so refresh and deep links work on GitHub Pages |
+| **Dashboard** | Countdown, preparation level, streak, today's study ring + quick log, progress cards, "What should I study today?" with a WHY for every item, needs-attention list, important PYQ topics, today's targets, study-hours chart, recent mocks, 30-day preparation progress, subject progress |
+| **Syllabus** | 12 subjects → 63 topics → subtopics. Per topic: status, weak flag, bookmark, concept checklist, PYQ / practice progress, difficulty, revision status, notes, links into practice |
+| **PYQ Bank** | Browse imported official PYQs by subject, topic, subtopic, year, marks, type, difficulty, status, text |
+| **Practice** | Question Explorer with filters and 5 modes: Learn (answer shown after each), Practice (check answer), Exam (timer, results at end), Revision (wrong / due-for-retry questions), Challenge (hard + 2-mark) |
+| **Mock Tests** | Full-length GATE pattern (65 Q, 100 marks, 180 min, GA + CS), subject / topic / PYQ-only / 1-mark / 2-mark / mixed / custom tests. Full-screen CBT-style exam: palette with GATE status colours, save & next, mark for review, clear, section tabs, auto-submit at 0:00, resume after reload |
+| **Mock Result** | Score with GATE negative marking, accuracy, time per question, subject / type / topic breakdown, mistake classification (suggested by the app, **you confirm or change it**), trend, full solutions |
+| **Profile** | "My GATE Preparation Profile": strong / weak subjects and topics (needs ≥ 3 attempts), habits, history timeline |
+| **Revision** | Spaced repetition 1-3-7-15-30 days, "Revision due today", Again / Hard / Good / Easy adjusts the next date; repeated "Again" flags the topic weak |
+| **Mistakes** | Every wrong attempt with category, note and retry date; repeated-mistake patterns |
+| **Notes / Formulas** | Notes, formulas, definitions, shortcuts, algorithms (search, edit, tag by topic); ~33 built-in formulas, bookmarkable |
+| **Planner** | Session timer (start / pause / complete, survives reload), editable daily timetable (default 8 h), day / week / month targets, missed tasks with "move to today", calendar heatmap, end-of-day report, daily notes |
+| **Analytics** | Daily / weekly / monthly reports, patterns with actionable recommendations, accuracy by subject / type, **estimated score range** (from your last ≤ 5 mocks, needs ≥ 2, clearly labelled as an estimate, not a GATE score or rank), CSV export |
+| **Predictions** | Topic priority (Very High / High / Medium / Low) with reasons, frequency, marks per year, trend and confidence, computed **only** from the PYQs you imported. A separate "GATE 2027 outlook" section is framed as an estimate, never a guarantee |
+| **Settings** | Name, exam date, daily goal, theme, backup reminder interval, JSON backup / restore, CSV exports (study log, mocks, questions), reset with typed `RESET` |
 
-## Roadmap (Master Prompt 2 stages)
+Rules built into the app:
 
-1. ✅ UI/UX redesign
-2. Persistent preparation memory (IndexedDB, history, backup reminders, My Preparation Profile)
-3. PYQ analysis engine (verified PYQ import, topic priorities with reasons, GATE 2027 predictions as estimates)
-4. Personalised study recommendations (extends `src/lib/recommend.ts`)
-5. Mock test engine + advanced analytics (mistake classification)
-6. Smart adaptive revision scheduler
-7. Daily study assistant (timetable, session timer, end-of-day report)
-8. Performance analytics
-9. Final testing and GitHub Pages deployment
+- Generated questions are labelled **Original practice** and can never appear as PYQs. Only imports with
+  `source: "official-pyq"` and a `year` count as PYQs.
+- Tasks are never ticked automatically, and a topic is never assumed complete unless you mark it.
+- Predictions and score ranges are estimates from your data, never guarantees.
 
-The current "What should I study today?" list uses only data you have tracked (revisions due, weak flags,
-topics in progress, next unstarted topic, remaining daily hours). It never assumes a topic is done.
+## Question bank
+
+Built in: **37 original practice questions** (3+ per subject, `source: original-practice`).
+Add your own through **PYQ Bank → Import** (JSON or CSV). Templates: `samples/questions-template.json`,
+`samples/questions-template.csv` (also downloadable inside the app).
+
+| Field | Notes |
+|---|---|
+| `id` | Unique. Re-importing the same id replaces the question |
+| `source` | `official-pyq` (needs `year`), `original-practice`, `mock`, `conceptual-example` |
+| `year`, `paperSet` | e.g. `2024`, `Set 1` (official PYQs) |
+| `subjectId`, `topicId`, `subtopicId` | Ids from `src/data/syllabus.ts`, e.g. `os`, `os.deadlock` |
+| `type`, `marks`, `difficulty` | `MCQ` / `MSQ` / `NAT`, `1` / `2`, `easy` / `medium` / `hard` |
+| `question`, `options` | Text; 4 options for MCQ / MSQ |
+| `answer` | JSON: MCQ `[2]` (0-based), MSQ `[0,2]`, NAT `[min,max]`. CSV: `C`, `A\|C`, `45` or `0.30\|0.31` |
+| `explanation`, `reference`, `tags` | Optional. CSV tags separated by `\|` |
+
+Only import official questions you have copied from the official GATE papers (IISc / IIT GATE websites),
+with the correct year and answer key. Invalid rows are rejected with a reason.
 
 ## Architecture
 
 ```
 src/
-  config/        exam.ts (GATE pattern & marking rules — edit if the pattern changes), nav.ts
-  data/          syllabus.ts (subjects → topics → subtopics, stable ids)
-  types/         shared domain types: progress, tasks, questions (with source labels), attempts
-  lib/           storage (load/save/migrate), date helpers, progress/streak/revision calculations
-  store/         AppStore.tsx — single React context, debounced auto-save, theme
-  components/
-    ui/          design-system primitives: Card, ProgressBar, ProgressRing, Badge, StatCard…
-    layout/      Layout, Sidebar, Search
-    dashboard/   TodayTasks, StudyLogger, StudyHoursChart (lazy-loaded Recharts)
-  pages/         Dashboard, Syllabus, Settings, ComingSoon
-.github/workflows/deploy.yml   build + deploy to GitHub Pages on every push to main
+  config/      exam.ts (GATE pattern & marking: edit here if the pattern changes), nav.ts
+  data/        syllabus.ts (stable ids), formulas.ts, questions/original-practice.ts
+  types/       the full data model (AppData)
+  lib/         storage (IndexedDB + localStorage, migrate), actions, questions (filter/validate/import),
+               mock (plan + scoring), pyqAnalysis, recommend, profile, analytics, stats, progress, report, date
+  store/       AppStore.tsx: single context, debounced auto-save, flush on tab close, multi-tab sync
+  components/  ui/, layout/ (sidebar, mobile nav, search, backup reminder), questions/, notes/,
+               planner/, charts/, dashboard/
+  pages/       one file per section, plus MockExam (full-screen) and MockResult
 ```
 
-**Data model.** Everything is one versioned `AppData` object (`src/types/index.ts`) saved under the key
-`gate-cse-2027:data`. `migrate()` fills any missing fields so old backups keep working after upgrades.
-
-**Question content rules.** Every question carries a `source` field:
-`official-pyq` | `original-practice` | `mock` | `conceptual-example`.
-Official PYQs require `year` and should carry a `reference` (official paper/answer key).
-Generated questions are never labelled as PYQs. The PYQ bank (Phase 3) will import questions from
-JSON/CSV so new questions need no code changes.
-
-**Planned modules.** Phase 2 syllabus tracker · Phase 3 PYQ bank & filters · Phase 4 CBT mock engine ·
-Phase 5 results & analytics · Phase 6 revision, notes, formula book, mistake notebook ·
-Phase 7 planner & session timer · Phase 8 backup/CSV & final testing · Phase 9 live deployment.
-An optional AI assistant would run as a separate serverless proxy (API key kept server-side), never in this frontend.
+**Data model.** One `AppData` object (`src/types/index.ts`): settings, topicProgress, studyLog, tasks,
+customQuestions, questionStats (attempts, mistakes, retry dates), mocks, notes, sessions, timetable,
+dayNotes, history, activeSession, lastBackupAt. Schema version 2; `migrate()` upgrades older saves,
+including Phase 1 data.
 
 ## Run locally
 
@@ -79,47 +87,49 @@ npm run build      # type-check + production build into dist/
 npm run preview    # serve the production build
 ```
 
-## Deploy to GitHub Pages (step by step)
+## Deploy to GitHub Pages
 
-1. **Create the repository.** On github.com → **New repository** → name it e.g. `gate-cse-2027` →
-   Public (free Pages needs a public repo on a free plan) → *don't* add a README → **Create repository**.
-2. **Push the project.** In this folder:
-   ```bash
-   git init
-   git add .
-   git commit -m "Phase 1: setup, design system, navigation, dashboard"
-   git branch -M main
-   git remote add origin https://github.com/<your-username>/gate-cse-2027.git
-   git push -u origin main
-   ```
-   (No git? On the empty repo page click **uploading an existing file**, drag in everything
-   *except* `node_modules` and `dist`, and commit. Make sure the hidden `.github` folder is included.)
-3. **Turn on Pages with Actions.** Repo → **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-4. **Run the deployment.** Repo → **Actions** → "Deploy to GitHub Pages". It runs automatically on every push
-   to `main` (or click **Run workflow**). Wait for the green tick (~1–2 min).
-5. **Open the site.** `https://<your-username>.github.io/gate-cse-2027/` (the link is also shown on the
-   Pages settings screen and in the workflow's *deploy* step).
-6. **Update later.** Change code → `git add . && git commit -m "..." && git push`. The site redeploys automatically.
+The live site is built by `.github/workflows/deploy.yml` on every push to `main`.
 
-**Base path:** `vite.config.ts` uses `base: './'`, which works for any repository name because routing is
-hash-based. To pin an absolute path set `BASE_PATH=/your-repo/` in the build step.
+1. Repo → **Settings → Pages → Source: GitHub Actions** (one-time).
+2. Upload or push the project files (never `node_modules` or `dist`). Include the hidden `.github` folder.
+   Web upload: **Add file → Upload files**, drag the files in, commit to `main`.
+3. Repo → **Actions** → wait for the green tick on "Deploy to GitHub Pages" (1–2 min).
+4. Open `https://<username>.github.io/<repo>/`.
 
-## Your data: storage limits and backups
+**SHA-256 repositories:** if the repo was created with SHA-256 commit ids, `actions/checkout@v4` fails.
+The workflow therefore uses `git clone --depth 1 https://github.com/${{ github.repository }} .` instead.
+Keep that line when editing the workflow. (It assumes a public repository.)
 
-- Data lives in **this browser on this device only** (localStorage). Nothing is uploaded.
-- It is lost if you clear site data / browsing history, use a private window, or change browser/device.
-- **Back up weekly:** Settings → *Export JSON backup*. Restore anywhere with *Import backup*.
-- Phone and laptop do not sync automatically: export on one, import on the other.
+`vite.config.ts` uses `base: './'`, which works for any repository name because routing is hash-based.
+
+## Your data: storage and backups
+
+- Saved in **IndexedDB**, mirrored to localStorage, in this browser on this device only. The app asks
+  the browser for persistent storage, but clearing site data or using a private window still erases it.
+- The newest of the two copies is loaded; pending changes are flushed when the tab is hidden or closed.
+- **Back up weekly:** Settings → *Export JSON backup*. A banner reminds you after N days (configurable).
+- Phone and laptop do not sync: export on one, import on the other.
+
+## Optional AI assistant (not included)
+
+The free GitHub Pages version has no AI features and contains no API keys. If you add one later:
+
+- Put the key in a separate serverless function (e.g. Cloudflare Workers or Vercel) as a secret
+  environment variable. **Never** put it in frontend code or commit it to GitHub.
+- The browser calls your function; the function calls the model API and returns only the answer.
+  Add rate limiting and restrict allowed origins to your Pages URL.
+- Keep it optional: the app must keep working when the function is unreachable.
 
 ## Maintenance
 
-- Exam pattern or marking change → edit `src/config/exam.ts` only.
-- Syllabus change → edit `src/data/syllabus.ts`. **Never rename an existing `id`**: saved progress is keyed by it.
-- New fields in saved data → add a default in `defaultData()` and keep `migrate()` tolerant.
+- Exam pattern or marking change → `src/config/exam.ts` only.
+- Syllabus change → `src/data/syllabus.ts`. **Never rename an existing `id`**: saved progress is keyed by it.
+- New saved fields → add a default in `defaultData()` and keep `migrate()` tolerant; bump `SCHEMA_VERSION`.
 - Before every push: `npm run build` must pass.
 
 ## Disclaimer
 
-Countdown date is tentative until the official GATE 2027 schedule is published (editable in Settings).
-Any future "estimated score" or "trend" view is an estimate from your own data and historical patterns, never a
-guaranteed score, rank or question prediction.
+The exam date is a placeholder until the official GATE 2027 schedule is published (editable in Settings).
+Priorities, predictions and the estimated score range are estimates from your own data and imported
+historical questions. They are never a guaranteed score, rank, or question.

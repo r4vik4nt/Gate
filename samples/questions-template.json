@@ -1,0 +1,45 @@
+{
+  "questions": [
+    {
+      "id": "my-001",
+      "source": "original-practice",
+      "subjectId": "os",
+      "topicId": "os.deadlock",
+      "type": "MCQ",
+      "marks": 1,
+      "difficulty": "easy",
+      "question": "Which of these is NOT one of the four necessary conditions for deadlock?",
+      "options": [
+        "Mutual exclusion",
+        "Hold and wait",
+        "Preemption",
+        "Circular wait"
+      ],
+      "answer": [
+        2
+      ],
+      "explanation": "The condition is NO preemption. Allowing preemption breaks deadlock.",
+      "tags": [
+        "deadlock"
+      ]
+    },
+    {
+      "id": "my-002",
+      "source": "original-practice",
+      "subjectId": "dm",
+      "topicId": "dm.graphs",
+      "type": "NAT",
+      "marks": 1,
+      "difficulty": "easy",
+      "question": "How many edges does the complete graph K10 have?",
+      "answer": [
+        45,
+        45
+      ],
+      "explanation": "Kn has n(n-1)/2 edges.",
+      "tags": [
+        "graph-theory"
+      ]
+    }
+  ]
+}

@@ -9,15 +9,16 @@ import { Card, EmptyState, cx } from '../ui'
 export function TodayTasks() {
   const { data, addTask, toggleTask, deleteTask } = useStore()
   const today = toKey()
-  const tasks = data.tasks.filter((t) => t.date === today)
-  const missed = data.tasks.filter((t) => t.date < today && !t.done).length
+  const isDay = (t: { scope?: string }) => (t.scope ?? 'day') === 'day'
+  const tasks = data.tasks.filter((t) => isDay(t) && t.date === today)
+  const missed = data.tasks.filter((t) => isDay(t) && t.date < today && !t.done).length
   const [title, setTitle] = useState('')
   const [subjectId, setSubjectId] = useState('')
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
-    addTask({ title: title.trim(), subjectId: subjectId || undefined, date: today })
+    addTask({ title: title.trim(), subjectId: subjectId || undefined, date: today, scope: 'day' })
     setTitle('')
   }
 

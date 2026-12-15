@@ -1,67 +1,109 @@
 import type { AppData } from '../types'
-import { SYLLABUS } from '../data/syllabus'
-import { revisionDue, topicProgress } from './progress'
-import { toKey } from './date'
+import { SYLLABUS, ALL_TOPICS, SUBJECT_BY_ID } from '../data/syllabus'
+import { revisionDue, topicProgress, subjectStats } from './progress'
+import { questionAccuracy, accuracy } from './stats'
+import { analysePyqs } from './pyqAnalysis'
+import { allQuestions, statusOf } from './questions'
+import { MISTAKE_LABEL } from './actions'
+import { formatHours, toKey } from './date'
+import type { MistakeCategory } from '../types'
 
 export interface Recommendation {
-  kind: 'revise' | 'weak' | 'continue' | 'start' | 'target'
+  kind: 'study' | 'weak' | 'pyq' | 'revise' | 'test' | 'target'
   title: string
   why: string
   to: string
 }
 
 /**
- * Rule-based "what to study today", using ONLY data you have tracked.
- * Stage 4 extends this with PYQ importance, question accuracy and mistake history.
+ * "What should I study today?" from tracked data only:
+ * syllabus status, question accuracy, mistakes, revision schedule, imported PYQ frequency, mock history and time logged.
+ * Mastered topics (completed + ≥80% accuracy on ≥5 answers) are skipped unless their revision is due.
  */
-export function recommendToday(data: AppData, max = 5): Recommendation[] {
+export function recommendToday(d: AppData): Recommendation[] {
   const out: Recommendation[] = []
-  const topics = SYLLABUS.flatMap((s) => s.topics.map((t) => ({ s, t, p: topicProgress(data, t.id) })))
+  const acc = questionAccuracy(d)
+  const pyq = analysePyqs(d)
+  const pyqBy = Object.fromEntries(pyq.topics.map((t) => [t.topicId, t]))
+  const topics = ALL_TOPICS.map((t) => ({ t, p: topicProgress(d, t.id), a: acc.byTopic[t.id], s: SUBJECT_BY_ID[t.subjectId] }))
+  const mastered = (x: (typeof topics)[number]) => x.p.status === 'completed' && (x.a?.attempted ?? 0) >= 5 && accuracy(x.a)! >= 0.8
+  const link = (x: (typeof topics)[number]) => `/syllabus/${x.t.subjectId}#${x.t.id}`
+  const used = new Set<string>()
 
-  for (const t of revisionDue(data).slice(0, 2)) {
-    const s = SYLLABUS.find((x) => x.id === t.subjectId)!
-    const p = topicProgress(data, t.id)
+  // 1. Most important topic to study
+  const candidates = topics.filter((x) => x.p.status !== 'completed' && x.s.group !== 'aptitude')
+  const byPriority = [...candidates].sort((a, b) => (pyqBy[b.t.id]?.score ?? 0) - (pyqBy[a.t.id]?.score ?? 0))
+  const learning = candidates.filter((x) => x.p.status === 'learning')
+  const pick = (pyq.totalQuestions && pyqBy[byPriority[0]?.t.id]?.count ? byPriority[0] : undefined) ?? learning[0] ??
+    [...candidates].sort((a, b) => subjectStats(d, a.s).completion - subjectStats(d, b.s).completion)[0]
+  if (pick) {
+    const ev = pyqBy[pick.t.id]
+    used.add(pick.t.id)
     out.push({
-      kind: 'revise', title: `Revise ${t.name}`, to: `/syllabus/${s.id}#${t.id}`,
-      why: `${s.short}: revision ${p.revision + 1} is due (last revised ${p.lastRevised?.slice(0, 10)}). Spaced revision now keeps it from fading.`,
+      kind: 'study', title: `${pick.p.status === 'learning' ? 'Continue' : 'Study'} ${pick.t.name}`, to: link(pick),
+      why: ev?.count ? `High-value topic in your loaded PYQs: ${ev.reason}` :
+        pick.p.status === 'learning' ? `Already in progress in ${pick.s.short} (${pick.p.conceptsDone.length}/${pick.t.subtopics.length} concepts ticked). Finishing started topics beats opening new ones.` :
+          `${pick.s.name} is one of your least-covered subjects. Follow your flow: concept → topic questions → PYQs.`,
     })
   }
 
-  for (const { s, t, p } of topics.filter((x) => x.p.weak).slice(0, 2)) {
+  // 2. Weak topic requiring improvement
+  const weak = topics.filter((x) => !used.has(x.t.id) && !mastered(x) && (x.p.weak || ((x.a?.attempted ?? 0) >= 3 && accuracy(x.a)! < 0.6)))
+    .sort((a, b) => (accuracy(a.a) ?? 0.5) - (accuracy(b.a) ?? 0.5))[0]
+  if (weak) {
+    const wrongCats = allQuestions(d).filter((q) => q.topicId === weak.t.id && statusOf(d.questionStats[q.id]) === 'incorrect').map((q) => d.questionStats[q.id].mistake).filter(Boolean) as MistakeCategory[]
+    const topCat = Object.entries(wrongCats.reduce((m, c) => { m[c] = (m[c] ?? 0) + 1; return m }, {} as Record<string, number>)).sort((a, b) => b[1] - a[1])[0]
+    const a = accuracy(weak.a)
+    used.add(weak.t.id)
     out.push({
-      kind: 'weak', title: `Strengthen ${t.name}`, to: `/syllabus/${s.id}#${t.id}`,
-      why: `You flagged this ${s.short} topic as weak${p.pyqDone < 50 ? ` and PYQ coverage is only ${p.pyqDone}%` : ''}.`,
+      kind: 'weak', title: `Strengthen ${weak.t.name}`, to: `/practice?topic=${weak.t.id}`,
+      why: `${a !== undefined ? `Your accuracy here is ${Math.round(a * 100)}% over ${weak.a!.attempted} questions` : 'You flagged this topic as weak'}` +
+        `${topCat ? `, mostly ${MISTAKE_LABEL[topCat[0] as MistakeCategory].toLowerCase()}s (${topCat[1]})` : ''}. Re-read the concept, then practise.`,
     })
   }
 
-  for (const { s, t, p } of topics.filter((x) => x.p.status === 'learning').slice(0, 2)) {
-    out.push({
-      kind: 'continue', title: `Finish ${t.name}`, to: `/syllabus/${s.id}#${t.id}`,
-      why: `In progress in ${s.short}${p.conceptsDone.length ? ` (${p.conceptsDone.length}/${t.subtopics.length} concepts ticked)` : ''}. Completing started topics beats opening new ones.`,
-    })
+  // 3. PYQs to solve
+  if (pyq.totalQuestions) {
+    const withUnsolved = topics.filter((x) => !used.has(x.t.id) && x.p.status !== 'not-started' && (pyqBy[x.t.id]?.questions.some((q) => statusOf(d.questionStats[q.id]) === 'unsolved')))
+      .sort((a, b) => (pyqBy[b.t.id]?.score ?? 0) - (pyqBy[a.t.id]?.score ?? 0))[0]
+    if (withUnsolved) {
+      const n = pyqBy[withUnsolved.t.id].questions.filter((q) => statusOf(d.questionStats[q.id]) === 'unsolved').length
+      out.push({ kind: 'pyq', title: `Solve ${n} PYQ${n > 1 ? 's' : ''} on ${withUnsolved.t.name}`, to: `/pyq?topic=${withUnsolved.t.id}`, why: `You have studied this topic and ${n} official PYQ${n > 1 ? 's are' : ' is'} still unsolved. ${pyqBy[withUnsolved.t.id].priority} priority.` })
+    }
+  } else {
+    out.push({ kind: 'pyq', title: 'Load official PYQs', to: '/pyq', why: 'No verified PYQs are loaded yet. Import them (JSON/CSV) to unlock PYQ practice, pattern analysis and priority-based recommendations.' })
   }
 
-  // Next unstarted topic, in syllabus order, from the least-complete core subject
-  if (out.length < max) {
-    const next = topics.find((x) => x.p.status === 'not-started' && x.s.group !== 'aptitude')
-    if (next) out.push({
-      kind: 'start', title: `Start ${next.t.name}`, to: `/syllabus/${next.s.id}#${next.t.id}`,
-      why: `Not started yet in ${next.s.name}. Follow your flow: concept → topic questions → PYQs.`,
-    })
+  // 4. Revision
+  const due = revisionDue(d)
+  if (due[0]) {
+    const p = topicProgress(d, due[0].id)
+    const lastQ = p.revisionLog?.[p.revisionLog.length - 1]?.quality
+    out.push({ kind: 'revise', title: `Revise ${due[0].name}${due.length > 1 ? ` (+${due.length - 1} more)` : ''}`, to: '/revision',
+      why: `Revision ${Math.min(p.revision + 1, 4)} is due today${lastQ ? `; last time you rated it “${lastQ}”` : ''}. Spaced revision now stops it from fading.` })
   }
 
-  const loggedToday = data.studyLog[toKey()] ?? 0
-  const goal = data.settings.dailyGoalHours * 60
-  if (loggedToday < goal) {
-    out.push({
-      kind: 'target', title: `Study ${Math.round(((goal - loggedToday) / 60) * 10) / 10}h more today`,
-      why: `Your daily goal is ${data.settings.dailyGoalHours}h and ${Math.round(loggedToday / 6) / 10}h is logged so far.`,
-      to: '/',
-    })
-  }
-  // One recommendation per topic: keep the first (highest-priority) reason
-  const seen = new Set<string>()
-  return out.filter((r) => (r.kind === 'target' || !seen.has(r.to)) && (seen.add(r.to), true)).slice(0, max)
+  // 5. Practice test
+  const mocks = d.mocks.filter((m) => m.result)
+  const last = mocks[mocks.length - 1]
+  const daysSince = last?.submittedAt ? Math.floor((Date.now() - new Date(last.submittedAt).getTime()) / 86_400_000) : undefined
+  const weakSubj = SYLLABUS.map((s) => ({ s, a: acc.bySubject[s.id] })).filter((x) => (x.a?.attempted ?? 0) >= 3).sort((a, b) => accuracy(a.a)! - accuracy(b.a)!)[0]
+  out.push({
+    kind: 'test', to: '/mock-tests',
+    title: !last ? 'Take your first timed test' : daysSince! >= 5 ? 'Take a mixed timed test' : weakSubj ? `Subject test: ${weakSubj.s.name}` : 'Take a 2-mark timed test',
+    why: !last ? 'A short timed test shows your speed and accuracy under GATE marking.' :
+      daysSince! >= 5 ? `Your last test was ${daysSince} days ago. Regular tests build exam stamina.` :
+        weakSubj ? `${weakSubj.s.name} has your lowest accuracy (${Math.round(accuracy(weakSubj.a)! * 100)}%).` : 'Mix in harder questions to keep improving.',
+  })
+
+  // 6. Daily target
+  const logged = d.studyLog[toKey()] ?? 0
+  const goal = d.settings.dailyGoalHours * 60
+  out.push({ kind: 'target', to: '/planner',
+    title: logged >= goal ? 'Daily goal reached' : `Study ${formatHours(goal - logged)} more today`,
+    why: `Goal ${d.settings.dailyGoalHours}h, logged ${formatHours(logged)}. Planned split: ${d.timetable.map((b) => `${b.label.toLowerCase()} ${formatHours(b.minutes)}`).join(', ')}.` })
+
+  return out
 }
 
 /** Preparation level derived only from tracked progress, never assumed. */

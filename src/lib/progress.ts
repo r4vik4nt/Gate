@@ -49,13 +49,13 @@ export function overallStats(data: AppData) {
 
 /** Topics whose next spaced revision is due today or earlier. */
 export function revisionDue(data: AppData, today = new Date()) {
-  const intervals = data.settings.revisionIntervals
   const todayKey = toKey(today)
+  const intervals = data.settings.revisionIntervals
   return ALL_TOPICS.filter((t) => {
     const p = topicProgress(data, t.id)
-    if (p.status !== 'completed' || !p.lastRevised || p.revision >= 4) return false
-    const gap = intervals[Math.min(p.revision, intervals.length - 1)] ?? 7
-    return toKey(addDays(new Date(p.lastRevised), gap)) <= todayKey
+    if (p.status !== 'completed' || p.revision >= 4) return false
+    const next = p.nextRevision ?? (p.lastRevised ? toKey(addDays(new Date(p.lastRevised), intervals[Math.min(p.revision, intervals.length - 1)] ?? 7)) : undefined)
+    return !!next && next <= todayKey
   })
 }
 
