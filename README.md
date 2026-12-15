@@ -9,6 +9,7 @@ No backend, no paid services, no accounts: your data stays in your browser.
 
 ---
 
+
 ## Features in this version
 
 | Area | What works now |
