@@ -1,5 +1,17 @@
 import type { AppData, Question, QuestionStat, QuestionType, QuestionSource, Difficulty } from '../types'
 import { ORIGINAL_PRACTICE } from '../data/questions/original-practice'
+import { ORIGINAL_PRACTICE_2 } from '../data/questions/original-practice-2'
+
+export const BUILT_IN_QUESTIONS = [...ORIGINAL_PRACTICE, ...ORIGINAL_PRACTICE_2]
+
+/** Built-in official PYQ bank (loaded once at startup from src/data/pyq). */
+let PYQ_BANK: Question[] = []
+export const setBuiltInPyqs = (qs: Question[]) => { PYQ_BANK = qs }
+export const builtInPyqCount = () => PYQ_BANK.length
+export async function loadBuiltInPyqs() {
+  const m = await import('../data/pyq/gfg-pyq.json')
+  setBuiltInPyqs(m.default as unknown as Question[])
+}
 import { SUBJECT_BY_ID, ALL_TOPICS } from '../data/syllabus'
 import { EXAM_PATTERN } from '../config/exam'
 
@@ -12,7 +24,7 @@ export const SOURCE_LABEL: Record<QuestionSource, string> = {
 
 export function allQuestions(d: AppData): Question[] {
   const custom = new Map(d.customQuestions.map((q) => [q.id, q]))
-  return [...ORIGINAL_PRACTICE.filter((q) => !custom.has(q.id)), ...d.customQuestions]
+  return [...[...BUILT_IN_QUESTIONS, ...PYQ_BANK].filter((q) => !custom.has(q.id)), ...d.customQuestions]
 }
 
 export type Response = number[] | string | undefined

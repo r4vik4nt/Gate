@@ -5,8 +5,8 @@ React + Vite + TypeScript + Tailwind CSS + Recharts, hosted free on GitHub Pages
 No backend, no paid services, no accounts: your data stays in your browser.
 
 > **Status:** Master Prompt 1 (phases 1–9) and Master Prompt 2 (stages 1–9) are implemented and tested
-> against a production build. **No official PYQs are bundled.** Import them yourself from official sources
-> (see *Question bank*). Until you do, PYQ analysis and predictions show an empty state instead of guessing.
+> against a production build. The content update adds a built-in bank of ~980 official PYQs, Study Notes,
+> Shortcuts & Tricks, a cleaner Formula Book and ready-made tests.
 
 ---
 
@@ -23,6 +23,8 @@ No backend, no paid services, no accounts: your data stays in your browser.
 | **Profile** | "My GATE Preparation Profile": strong / weak subjects and topics (needs ≥ 3 attempts), habits, history timeline |
 | **Revision** | Spaced repetition 1-3-7-15-30 days, "Revision due today", Again / Hard / Good / Easy adjusts the next date; repeated "Again" flags the topic weak |
 | **Mistakes** | Every wrong attempt with category, note and retry date; repeated-mistake patterns |
+| **Study Notes** | Full topic notes with diagrams (`src/data/notes/*.md`, images in `public/notes/`). First note: Rk's *Memory management & virtual memory* |
+| **Shortcuts & Tricks** | ~35 fast methods with "use when" conditions and worked examples (`src/data/shortcuts.ts`) |
 | **Notes / Formulas** | Notes, formulas, definitions, shortcuts, algorithms (search, edit, tag by topic); ~33 built-in formulas, bookmarkable |
 | **Planner** | Session timer (start / pause / complete, survives reload), editable daily timetable (default 8 h), day / week / month targets, missed tasks with "move to today", calendar heatmap, end-of-day report, daily notes |
 | **Analytics** | Daily / weekly / monthly reports, patterns with actionable recommendations, accuracy by subject / type, **estimated score range** (from your last ≤ 5 mocks, needs ≥ 2, clearly labelled as an estimate, not a GATE score or rank), CSV export |
@@ -38,7 +40,16 @@ Rules built into the app:
 
 ## Question bank
 
-Built in: **37 original practice questions** (3+ per subject, `source: original-practice`).
+Built in:
+
+- **~980 official GATE CS/IT PYQs** (`src/data/pyq/gfg-pyq.json`, loaded as a separate chunk). Question text and
+  answer keys come from Rk's GfG topic-wise PYQ book. The book's own worked solutions are **not** copied (the repo is
+  public). Years were checked against the official 2024–2026 papers (year, set and marks taken from the paper when
+  matched) and against the GATE Wallah topic-wise PYQ book. Questions whose year could only be read from one source
+  carry `yearVerified: false`, show a "year unverified" badge, and are left out of Predictions. Questions that need a
+  figure, or whose maths did not survive text extraction (lost exponents, stacked fractions), were left out.
+  The script that builds the file is kept outside the repo; rebuild it if you get a cleaner source.
+- **72 original practice questions** (`source: original-practice`, two sets), used by the ready-made practice tests.
 Add your own through **PYQ Bank → Import** (JSON or CSV). Templates: `samples/questions-template.json`,
 `samples/questions-template.csv` (also downloadable inside the app).
 

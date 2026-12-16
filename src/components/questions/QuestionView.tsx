@@ -10,8 +10,9 @@ export function QuestionMeta({ q }: { q: Question }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <Badge tone={q.source === 'official-pyq' ? 'brand' : 'neutral'}>
-        {SOURCE_LABEL[q.source]}{q.year ? ` · GATE ${q.year}${q.paperSet ? ` (set ${q.paperSet})` : ''}` : ''}
+        {SOURCE_LABEL[q.source]}{q.year ? ` · GATE ${q.year}${q.paperSet ? ` (${/^\d+$/.test(q.paperSet) ? `set ${q.paperSet}` : q.paperSet})` : ''}` : ''}
       </Badge>
+      {q.source === 'official-pyq' && q.yearVerified === false && <span title="Year from one source only; not cross-checked against a second source"><Badge tone="warn">year unverified</Badge></span>}
       <Badge>{q.type}</Badge>
       <Badge>{q.marks} mark{q.marks > 1 ? 's' : ''}</Badge>
       {q.difficulty && <Badge tone={q.difficulty === 'hard' ? 'bad' : q.difficulty === 'medium' ? 'warn' : 'ok'}>{q.difficulty}</Badge>}
@@ -47,7 +48,7 @@ export function QuestionView({ q, response, onChange, reveal, bookmarked, onBook
       </div>
       {q.type === 'NAT' ? (
         <div>
-          <input className="input num max-w-xs" inputMode="decimal" placeholder="Enter a number" disabled={!onChange}
+          <input className="input num max-w-xs" inputMode="text" placeholder="Enter a number" disabled={!onChange}
             value={typeof response === 'string' ? response : ''} onChange={(e) => onChange?.(e.target.value.replace(/[^0-9.\-eE]/g, ''))}
             aria-label="Numerical answer" />
           <p className="mt-1 text-[11px] text-faint">Numerical answer type. No negative marking.</p>

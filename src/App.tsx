@@ -20,6 +20,8 @@ const Formulas = lazy(() => import('./pages/Formulas'))
 const Planner = lazy(() => import('./pages/Planner'))
 const Analytics = lazy(() => import('./pages/Analytics'))
 const Predictions = lazy(() => import('./pages/Predictions'))
+const StudyNotes = lazy(() => import('./pages/StudyNotes'))
+const Shortcuts = lazy(() => import('./pages/Shortcuts'))
 
 // HashRouter: GitHub Pages serves only real files, so URLs like /#/syllabus
 // avoid 404s on refresh and deep links without any server configuration.
@@ -45,6 +47,8 @@ export default function App() {
               <Route path="mistakes" element={<Mistakes />} />
               <Route path="notes" element={<Notes />} />
               <Route path="formulas" element={<Formulas />} />
+              <Route path="study-notes" element={<StudyNotes />} />
+              <Route path="shortcuts" element={<Shortcuts />} />
               <Route path="planner" element={<Planner />} />
               <Route path="analytics" element={<Analytics />} />
               <Route path="predictions" element={<Predictions />} />

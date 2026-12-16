@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, BookOpenCheck, Archive, Timer, PencilRuler, CalendarCheck, RefreshCcw,
-  Sigma, NotebookPen, AlertTriangle, BarChart3, Settings, Telescope, UserRound, type LucideIcon,
+  Sigma, NotebookPen, BookOpen, Lightbulb, AlertTriangle, BarChart3, Settings, Telescope, UserRound, type LucideIcon,
 } from 'lucide-react'
 
 export interface NavItem {
@@ -32,7 +32,9 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Learn',
     items: [
       { path: '/syllabus', label: 'Syllabus', icon: BookOpenCheck, stage: 0, blurb: 'All subjects, topics and subtopics.', mobile: true },
+      { path: '/study-notes', label: 'Study Notes', icon: BookOpen, stage: 0, blurb: 'Full topic notes with diagrams, worked examples and GATE traps.' },
       { path: '/formulas', label: 'Formula Book', icon: Sigma, stage: 0, blurb: 'Formulas, complexities, shortcuts and definitions by subject.' },
+      { path: '/shortcuts', label: 'Shortcuts & Tricks', icon: Lightbulb, stage: 0, blurb: 'Fast methods for common GATE question patterns, with when to use each.' },
       { path: '/notes', label: 'My Notes', icon: NotebookPen, stage: 0, blurb: 'Subject and topic notes with search and bookmarks.' },
     ],
   },

@@ -49,7 +49,7 @@ export default function Predictions() {
       <PageHeader title="GATE 2027 Predictions" subtitle={`Based on ${a.totalQuestions} verified PYQs from ${a.years.length} year${a.years.length > 1 ? 's' : ''} (${a.years[0]}–${a.years[a.years.length - 1]}), ${a.papers} paper${a.papers > 1 ? 's' : ''}.`} />
       <div className="mb-6 flex gap-2 rounded-xl border border-line bg-surface p-4 text-sm text-muted">
         <Info size={16} className="mt-0.5 shrink-0 text-brand-600" />
-        <p><b className="text-ink">Historical evidence</b> (counts, years, marks) is computed directly from the PYQs you loaded. <b className="text-ink">Priority and outlook</b> are estimates from that history: frequency (50%), marks per paper (35%) and recency (15%). They are not guarantees, and any syllabus topic can appear. Overall confidence: <b className="text-ink">{a.datasetConfidence}</b> ({a.years.length} year{a.years.length > 1 ? 's' : ''} loaded; 8+ gives high confidence).</p>
+        <p><b className="text-ink">Historical evidence</b> (counts, years, marks) is computed directly from the built-in PYQ bank and any PYQs you imported. Questions whose year could not be cross-checked are left out. The bank skips questions that need a figure, so counts are a sample of each paper, not the full paper. <b className="text-ink">Priority and outlook</b> are estimates from that history: frequency (50%), marks per paper (35%) and recency (15%). They are not guarantees, and any syllabus topic can appear. Overall confidence: <b className="text-ink">{a.datasetConfidence}</b> ({a.years.length} year{a.years.length > 1 ? 's' : ''} loaded; 8+ gives high confidence).</p>
       </div>
       <div className="space-y-8">
         <Section id="pred-summary" title="Pattern summary">

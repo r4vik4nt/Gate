@@ -69,6 +69,8 @@ export interface Question {
   explanation?: string
   tags?: string[]
   reference?: string
+  /** false when the year comes from a single source that could not be cross-checked */
+  yearVerified?: boolean
 }
 
 export type MistakeCategory =

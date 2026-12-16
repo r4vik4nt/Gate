@@ -6,6 +6,7 @@ import { FORMULAS, FORMULA_CATEGORIES } from '../data/formulas'
 import { SYLLABUS, SUBJECT_BY_ID } from '../data/syllabus'
 import { Card, PageHeader, Section, Badge, cx } from '../components/ui'
 import { NotesManager } from '../components/notes/NotesManager'
+import { FormulaLines, SubjectChips } from '../components/FormulaLines'
 
 export default function Formulas() {
   const { data, update } = useStore()
@@ -27,27 +28,27 @@ export default function Formulas() {
       <PageHeader title="Formula Book" subtitle="Built-in reference for formulas, complexities, rules and shortcuts, plus your own entries." />
       <div className="space-y-8">
         <Section id="formulas-builtin" title="Reference sheet" subtitle={`${FORMULAS.length} built-in entries`}>
-          <div className="mb-4 flex flex-col gap-2 sm:flex-row">
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1"><SearchIcon size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" /><input className="input pl-9" placeholder="Search formulas" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-            <select className="input sm:w-56" value={subjectId} onChange={(e) => setSubjectId(e.target.value)} aria-label="Subject"><option value="">All subjects</option>{SYLLABUS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
             <button className={cx('btn-outline', onlyBm && 'border-brand-600 text-brand-600')} onClick={() => setOnlyBm(!onlyBm)}><Bookmark size={15} />Bookmarked</button>
           </div>
+          <div className="mb-5"><SubjectChips value={subjectId} onChange={setSubjectId} ids={SYLLABUS.filter((s) => FORMULAS.some((f) => f.subjectId === s.id)).map((s) => ({ id: s.id, label: s.short, count: FORMULAS.filter((f) => f.subjectId === s.id).length }))} /></div>
           <div className="space-y-6">
             {FORMULA_CATEGORIES.map((cat) => {
               const items = list.filter((f) => f.category === cat)
               if (!items.length) return null
               return (
                 <div key={cat}>
-                  <h3 className="mb-2 text-sm font-semibold text-muted">{cat}</h3>
+                  <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted"><span className="h-px w-4 bg-line" />{cat}<span className="h-px flex-1 bg-line" /></h3>
                   <div className="grid gap-4 md:grid-cols-2">
                     {items.map((f) => (
-                      <Card key={f.id}>
-                        <div className="mb-2 flex items-start gap-2">
-                          <h4 className="flex-1 font-semibold">{f.title}</h4>
+                      <Card key={f.id} className="!p-4">
+                        <div className="mb-2 flex items-start gap-2 border-b border-line pb-2">
+                          <h4 className="flex-1 text-[15px] font-semibold">{f.title}</h4>
                           <Badge>{SUBJECT_BY_ID[f.subjectId]?.short}</Badge>
                           <button onClick={() => toggle(f.id)} aria-label={bm.has(f.id) ? 'Remove bookmark' : 'Bookmark'}>{bm.has(f.id) ? <BookmarkCheck size={17} className="text-brand-600" /> : <Bookmark size={17} className="text-faint" />}</button>
                         </div>
-                        <p className="whitespace-pre-wrap font-mono text-[12.5px] leading-relaxed text-muted">{f.body}</p>
+                        <FormulaLines body={f.body} />
                       </Card>
                     ))}
                   </div>

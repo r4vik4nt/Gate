@@ -37,7 +37,7 @@ export interface TopicAnalysis {
  * With no PYQs loaded it returns no topics, rather than inventing numbers.
  */
 export function analysePyqs(d: AppData) {
-  const pyqs = allQuestions(d).filter((q) => q.source === 'official-pyq' && q.year)
+  const pyqs = allQuestions(d).filter((q) => q.source === 'official-pyq' && q.year && q.yearVerified !== false)
   const years = [...new Set(pyqs.map((q) => q.year!))].sort((a, b) => a - b)
   const papers = new Set(pyqs.map((q) => `${q.year}-${q.paperSet ?? '1'}`)).size
   const mid = Math.floor(years.length / 2)

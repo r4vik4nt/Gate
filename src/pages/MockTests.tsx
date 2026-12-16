@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Play, RotateCcw, Trash2, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Play, RotateCcw, Trash2, CheckCircle2, AlertCircle, Zap } from 'lucide-react'
+import { MOCK_PRESETS, PAPER_PRESETS, type MockPreset } from '../data/mockPresets'
 import { useStore } from '../store/AppStore'
 import { SYLLABUS, SUBJECT_BY_ID } from '../data/syllabus'
 import { EXAM_PATTERN } from '../config/exam'
@@ -8,7 +9,7 @@ import { allQuestions } from '../lib/questions'
 import { newAttempt, planFullMock, scaledMinutes } from '../lib/mock'
 import { prettyDate } from '../lib/date'
 import { Card, PageHeader, EmptyState, Badge, cx } from '../components/ui'
-import type { MockConfig, Question } from '../types'
+import type { MockAttempt, MockConfig, Question } from '../types'
 
 type Kind = MockConfig['kind']
 const KINDS: { kind: Kind; label: string; hint: string }[] = [
@@ -109,6 +110,15 @@ export default function MockTests() {
           </div>
         </Card>
 
+        <Card title="Previous-year papers" action={<span className="text-xs text-muted">Official PYQs from your bank</span>}>
+          <PresetGrid presets={PAPER_PRESETS} pool={pool} done={done} start={start} />
+          <p className="mt-3 text-xs text-muted">Each set holds the questions of that paper that are in the bank (questions that need a figure are left out), so a set is shorter than the real 65-question paper. Time is scaled to the marks.</p>
+        </Card>
+
+        <Card title="Ready-made practice tests" action={<span className="text-xs text-muted">Original practice questions, not PYQs</span>}>
+          <PresetGrid presets={MOCK_PRESETS} pool={pool} done={done} start={start} />
+        </Card>
+
         <Card title="Build a test">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
             {KINDS.map((k) => (
@@ -170,5 +180,29 @@ export default function MockTests() {
         </Card>
       </div>
     </>
+  )
+}
+
+function PresetGrid({ presets, pool, done, start }: { presets: MockPreset[]; pool: Question[]; done: MockAttempt[]; start: (c: MockConfig) => void }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {presets.map((p) => {
+        const qs = p.pick(pool)
+        const marks = qs.reduce((a, q) => a + q.marks, 0)
+        const taken = done.filter((m) => m.title === p.title)
+        const best = taken.length ? Math.max(...taken.map((m) => m.result!.scored)) : null
+        return (
+          <div key={p.id} className="flex flex-col rounded-xl border border-line p-3">
+            <div className="flex items-center gap-1.5 font-medium"><Zap size={14} className="shrink-0 text-brand-600" />{p.title}</div>
+            <div className="mt-0.5 flex-1 text-xs text-muted">{p.blurb}</div>
+            <div className="num mt-2 text-xs text-muted">{qs.length} Q · {marks} marks · {scaledMinutes(qs)} min{best !== null && <> · best {best}/{marks}</>}</div>
+            <button className="btn-outline mt-3 py-1.5 text-sm" disabled={!qs.length}
+              onClick={() => start({ title: p.title, kind: p.kind, questionIds: qs.map((q) => q.id), durationMin: scaledMinutes(qs) })}>
+              <Play size={14} />{taken.length ? 'Retake' : 'Start'}
+            </button>
+          </div>
+        )
+      })}
+    </div>
   )
 }
